@@ -17,6 +17,10 @@ class TrialBookingController extends Controller
 {
     public function create()
     {
+        if ($this->isMember()) {
+            return $this->toMyClasses();
+        }
+
         $programs = Program::where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -34,6 +38,10 @@ class TrialBookingController extends Controller
 
     public function store(Request $request, ReservationService $reservationService)
     {
+        if ($this->isMember()) {
+            return $this->toMyClasses();
+        }
+
         $isAuthenticated = Auth::check() && Auth::user()->student;
 
         $rules = [
@@ -122,5 +130,17 @@ class TrialBookingController extends Controller
         $reservation->load('classSession.academyClass');
 
         return view('trial.success', compact('reservation'));
+    }
+
+    /** Free trials are for newcomers, not for clients already registered in a class. */
+    private function isMember(): bool
+    {
+        return (bool) Auth::user()?->student?->classes()->exists();
+    }
+
+    private function toMyClasses()
+    {
+        return redirect()->route('student.dashboard')
+            ->with('success', 'Free trials are for new visitors. You are already registered in a class.');
     }
 }

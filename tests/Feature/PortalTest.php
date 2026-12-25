@@ -192,6 +192,25 @@ class PortalTest extends TestCase
         $this->assertGreaterThan(1, $this->places($client));
     }
 
+    public function test_only_clients_without_a_class_can_book_a_trial(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $client = $this->client();
+        $session = $this->openSession();
+        $form = ['class_session_id' => $session->id, 'full_name' => 'Test Client', 'email' => 'client@example.com', 'phone' => $client->phone];
+
+        $this->visitAs($client)->get('/trial-booking')->assertOk();
+        $this->post('/trial-booking', $form)->assertSessionHasNoErrors();
+        $this->assertSame('trial', $client->student->reservations()->sole()->booking_type);
+
+        $member = $this->client('+251911000006');
+        $member->student->classes()->attach($session->class_id);
+        $this->visitAs($member)->get('/trial-booking')->assertRedirect(route('student.dashboard'));
+        $this->post('/trial-booking', $form)->assertRedirect(route('student.dashboard'));
+        $this->assertSame(0, $member->student->reservations()->count());
+        $this->get('/student/dashboard')->assertSee('Free trials are for new visitors');
+    }
+
     public function test_a_full_class_refuses_a_registration_without_changing_anything(): void
     {
         $this->seed(DemoSeeder::class);
