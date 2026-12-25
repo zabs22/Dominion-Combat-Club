@@ -8,35 +8,23 @@
 @endphp
 
 @if ($screens->isNotEmpty())
-    <section class="flood py-20 md:py-28" aria-labelledby="showcase-heading" x-data="showcase({{ $screens->count() }})" data-enter>
-        <x-public.container class="showcase">
-            <h2 id="showcase-heading" class="t-section showcase-head">{{ config('academy.showcase.title') }}</h2>
-
-            <fieldset class="showcase-tabs">
-                <legend class="sr-only">Choose a screen</legend>
+    <section class="flood py-20 md:py-28" aria-labelledby="showcase-heading" data-enter>
+        <x-public.container>
+            <h2 id="showcase-heading" class="t-section max-w-[20ch]">{{ config('academy.showcase.title') }}</h2>
+            <ol class="showcase mt-12 md:mt-14">
                 @foreach ($screens as $screen)
-                    <label class="showcase-tab">
-                        <input type="radio" name="showcase" value="{{ $loop->index }}" x-model.number="at" @checked($loop->first)>
-                        <span>{{ $screen['label'] }}</span>
-                    </label>
-                @endforeach
-            </fieldset>
-
-            <div class="showcase-phone"><x-public.phone :screens="$screens" /></div>
-
-            <div class="showcase-text" aria-live="polite">
-                @foreach ($screens as $screen)
-                    <div class="{{ $loop->first ? 'is-on' : '' }}" x-bind:class="{ 'is-on': at === {{ $loop->index }} }">
-                        <p class="t-lead">{{ $screen['text'] }}</p>
+                    <li style="--i: {{ $loop->index }}">
+                        <x-public.phone :image="$screen['image']" :alt="$screen['alt'] ?? $screen['label']" />
+                        <h3 class="t-card relative mt-7">{{ $screen['label'] }}</h3>
+                        <p class="mt-2">{{ $screen['text'] }}</p>
                         @if (! empty($screen['route']))
-                            <a href="{{ route($screen['route']) }}" class="link mt-4 inline-block">{{ $screen['action'] }}</a>
+                            <a href="{{ route($screen['route']) }}" class="link mt-3 inline-block">{{ $screen['action'] }}</a>
                         @endif
-                    </div>
+                    </li>
                 @endforeach
-            </div>
-
+            </ol>
             @if ($note = config('academy.showcase.note'))
-                <p class="showcase-note text-[0.9375rem]">{{ $note }}</p>
+                <p class="mt-12 text-[0.9375rem]">{{ $note }}</p>
             @endif
         </x-public.container>
     </section>

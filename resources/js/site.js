@@ -174,22 +174,6 @@ Alpine.data('clip', () => ({
     },
 }));
 
-/* Phone showcase: tabs choose a screen, and a swipe on the phone does the same. */
-Alpine.data('showcase', (count) => ({
-    at: 0,
-    from: null,
-    grab(e) {
-        this.from = e.clientX;
-    },
-    swipe(e) {
-        if (this.from === null) return;
-        const distance = e.clientX - this.from;
-        this.from = null;
-        if (Math.abs(distance) < 40) return;
-        this.at = Math.max(0, Math.min(count - 1, this.at - Math.sign(distance)));
-    },
-}));
-
 window.Alpine = Alpine;
 Alpine.start();
 
