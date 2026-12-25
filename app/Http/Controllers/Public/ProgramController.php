@@ -28,14 +28,15 @@ class ProgramController extends Controller
         $classes = $program->academyClasses()->with('instructor.user')->get();
 
         $upcomingSessions = ClassSession::with(['academyClass', 'instructor.user'])
-            ->where('class_id', 'in', $classes->pluck('id'))
+            ->whereIn('class_id', $classes->pluck('id'))
             ->where('starts_at', '>=', now())
             ->where('status', 'scheduled')
             ->orderBy('starts_at')
             ->limit(12)
             ->get();
 
-        $instructors = Instructor::where('is_active', true)
+        $instructors = Instructor::with('user')
+            ->where('is_active', true)
             ->orderBy('years_experience', 'desc')
             ->get();
 

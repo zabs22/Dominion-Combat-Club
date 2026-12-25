@@ -11,4 +11,14 @@ class Program extends Model
     {
         return $this->hasMany(AcademyClass::class, 'program_id');
     }
+
+    public function ageLabel(): string
+    {
+        return match (true) {
+            $this->minimum_age && $this->maximum_age => "Ages {$this->minimum_age} to {$this->maximum_age}",
+            (bool) $this->minimum_age => "Ages {$this->minimum_age} and up",
+            (bool) $this->maximum_age => "Up to age {$this->maximum_age}",
+            default => 'All ages',
+        };
+    }
 }

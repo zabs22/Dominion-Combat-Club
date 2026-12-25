@@ -17,7 +17,7 @@ class HomeController extends Controller
             ->limit(4)
             ->get();
 
-        $schedule = ClassSession::with(['academyClass', 'instructor'])
+        $schedule = ClassSession::with(['academyClass', 'instructor.user'])
             ->where('starts_at', '>=', now())
             ->where('status', 'scheduled')
             ->orderBy('starts_at')

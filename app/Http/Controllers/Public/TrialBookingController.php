@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class TrialBookingController extends Controller
@@ -106,6 +107,7 @@ class TrialBookingController extends Controller
             $data['guest_email'] = $validated['email'];
             $data['guest_phone'] = $validated['phone'];
             $data['student_id'] = null;
+            $data['booking_reference'] = 'BJJ-'.Str::upper(Str::random(12));
 
             $reservation = Reservation::create($data);
         }

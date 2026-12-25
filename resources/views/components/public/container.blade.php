@@ -1,3 +1,3 @@
 @props(['class' => null])
 
-<div class="mx-auto max-w-[1280px] px-5 xl:px-12 {{ $class }}">{{ $slot }}</div>
+<div class="mx-auto w-full max-w-[1440px] px-5 md:px-10 {{ $class }}">{{ $slot }}</div>

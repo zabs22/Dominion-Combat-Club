@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     | Shown in the header wordmark, footer and copyright line.
     */
-    'name' => env('ACADEMY_NAME', 'YOUR ACADEMY'),
+    'name' => env('ACADEMY_NAME', 'Dominion Combat Club'),
 
     'tagline' => 'Brazilian Jiu-Jitsu in Addis Ababa, Ethiopia.',
 
@@ -49,11 +49,27 @@ return [
     | Note: the Unsplash URL previously hard-coded in the hero returned 404.
     */
     'images' => [
-        'hero' => 'images/hero.jpg',
-        'academy' => 'images/academy.jpg',
-        'cta' => 'images/cta.jpg',
+        'hero' => 'images/demo/mat.jpg',
+        'academy' => 'images/demo/academy.jpg',
+        'cta' => 'images/demo/mat.jpg',
         'page' => 'images/page-header.jpg',
         'fallback' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Featured coach
+    |--------------------------------------------------------------------------
+    | Shown above the coach cards. 'studio' and 'shaka' must be framed alike,
+    | because visitors wipe between them. The name is hidden while null.
+    */
+    'featured_coach' => [
+        'name' => null,
+        'rank' => 'Blue belt',
+        'studio' => 'images/coaches/featured-studio.jpg',
+        'calm' => 'images/coaches/featured-calm.jpg',
+        'shaka' => 'images/coaches/featured-shaka.jpg',
+        'standing' => 'images/coaches/featured-standing.jpg',
     ],
 
     /*

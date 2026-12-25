@@ -2,9 +2,9 @@
 
 @section('content')
     <x-public.hero />
-    <x-public.sections.academy-intro :programs="$programs" />
     <x-public.sections.programs-section :programs="$programs" />
-    <x-public.sections.why-train-section />
+    <x-public.class-finder :programs="$programs" />
+    <x-public.sections.academy-intro />
     <x-public.sections.schedule-section :schedule="$schedule" />
     <x-public.sections.coaches-section :coaches="$coaches" />
     <x-public.sections.trial-cta-section />

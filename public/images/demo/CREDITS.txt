@@ -1,0 +1,15 @@
+Demo photos from Unsplash (Unsplash License, https://unsplash.com/license).
+Replace them with photos of the academy before launch.
+
+mat.jpg: EDGARD BORTOLETTO, https://unsplash.com/photos/7XNLjJgcgi8
+fundamentals.jpg: Nathan Dumlao, https://unsplash.com/photos/Dqirtk0whlM
+nogi.jpg: Gold BJJ, https://unsplash.com/photos/vQnlu9EUBDo
+kids.jpg: Mats Sommervold, https://unsplash.com/photos/9XXvHgAcJpg
+women.jpg: Letícia Fracalossi, https://unsplash.com/photos/jBMKWfKWJ1w
+academy.jpg: Nathan Dumlao, https://unsplash.com/photos/QMhc3D_zwJ0
+coaching.jpg: Nathan Dumlao, https://unsplash.com/photos/dZkXMfN-RtU
+belt.jpg: Nathan Dumlao, https://unsplash.com/photos/B8Ibr9mPY0o
+coach-1.jpg: Sam Moghadam, https://unsplash.com/photos/HYDUXzWSF5I
+coach-2.jpg: Thao LEE, https://unsplash.com/photos/uGlJHMEifB4
+coach-3.jpg: Nathan Dumlao, https://unsplash.com/photos/Ps-_RF_JhsM
+coach-4.jpg: Nathan Dumlao, https://unsplash.com/photos/5Zccdfpvdhc

@@ -1,0 +1,102 @@
+/* Public website. The student portal keeps using app.js. */
+import Alpine from 'alpinejs';
+
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+
+/* Rank: the chosen belt recolours the whole site and is remembered. */
+Alpine.store('rank', {
+    value: root.dataset.rank || 'white',
+    set(rank) {
+        if (rank === this.value) return;
+        this.value = rank;
+        root.dataset.rank = rank;
+        try { localStorage.setItem('rank', rank); } catch { /* private mode */ }
+        window.dispatchEvent(new CustomEvent('rankchange', { detail: rank }));
+    },
+});
+
+Alpine.data('siteHeader', () => ({
+    open: false,
+    init() {
+        this.$watch('open', (open) => { root.style.overflow = open ? 'hidden' : ''; });
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) this.open = false; });
+    },
+}));
+
+/* Class finder: picks the best program for an age and a way of training. */
+Alpine.data('classFinder', (programs) => ({
+    programs,
+    age: 27,
+    style: 'gi',
+    get match() {
+        const fits = this.programs.filter((p) => this.age >= (p.min ?? 0) && this.age <= (p.max ?? 120));
+        const score = (p) => {
+            const women = /wom[ae]n/i.test(`${p.audience} ${p.name}`);
+            const nogi = /no-?gi/i.test(p.name);
+            if (this.style === 'women') return women ? 3 : nogi ? 0 : 1;
+            if (women) return -1;
+            return (this.style === 'nogi') === nogi ? 2 : 0;
+        };
+        return fits.sort((a, b) => score(b) - score(a))[0] ?? null;
+    },
+    get reason() {
+        const p = this.match;
+        if (!p) return 'We have no regular class for this age yet. Contact us and we will find a way in.';
+        if (p.max && p.max < 18) return `At ${this.age}, you train with others your own age and size.`;
+        if (this.style === 'women' && /wom[ae]n/i.test(`${p.audience} ${p.name}`)) return 'Women train with women here, at every level.';
+        if (this.style === 'nogi' && /no-?gi/i.test(p.name)) return 'Shorts and a rash guard, no jacket to grab. Fast and athletic.';
+        return 'Start in the gi. Grips slow things down, so the basics have time to sink in.';
+    },
+}));
+
+/* Trial booking: the pass fills in while the visitor types. */
+Alpine.data('trialPass', (sessions, selected, name) => ({
+    sessions,
+    selected: String(selected ?? ''),
+    name: name ?? '',
+    get session() {
+        return this.sessions[this.selected] ?? null;
+    },
+}));
+
+window.Alpine = Alpine;
+Alpine.start();
+
+/* Headline: two lines wrestle for width as the pointer moves. */
+document.querySelectorAll('[data-grapple]').forEach((el) => {
+    if (still || !window.matchMedia('(pointer: fine)').matches) return;
+    let queued = false;
+    window.addEventListener('pointermove', (e) => {
+        if (queued || window.scrollY > window.innerHeight) return;
+        queued = true;
+        requestAnimationFrame(() => {
+            queued = false;
+            el.style.setProperty('--push', (e.clientX / window.innerWidth).toFixed(3));
+        });
+    }, { passive: true });
+});
+
+/* Cards that lean towards the pointer */
+if (!still) {
+    document.querySelectorAll('[data-lean]').forEach((el) => {
+        el.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = el.getBoundingClientRect();
+            el.style.setProperty('--lx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+            el.style.setProperty('--ly', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+        });
+        el.addEventListener('pointerleave', () => {
+            el.style.setProperty('--lx', 0);
+            el.style.setProperty('--ly', 0);
+        });
+    });
+}
+
+/* The 3D code is only downloaded on pages that show a belt. */
+const stages = document.querySelectorAll('[data-belt]');
+if (stages.length) {
+    import('./belt.js')
+        .then(({ mountBelt }) => stages.forEach((host) => mountBelt(host, { rank: Alpine.store('rank').value, still })))
+        .catch((error) => console.warn('3D belt unavailable:', error));
+}

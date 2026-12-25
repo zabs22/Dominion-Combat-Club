@@ -29,21 +29,15 @@ class ScheduleController extends Controller
             $query->where('instructor_id', $request->instructor);
         }
 
-        // Filter by day of week (Monday=1, Sunday=7 in MySQL DAYOFWEEK)
+        // Filter by day of week in academy time (works on SQLite and MySQL)
         if ($request->filled('day')) {
-            $dayMap = [
-                'monday' => 2,
-                'tuesday' => 3,
-                'wednesday' => 4,
-                'thursday' => 5,
-                'friday' => 6,
-                'saturday' => 7,
-                'sunday' => 1,
-            ];
-            $mysqlDay = $dayMap[strtolower($request->day)] ?? null;
-            if ($mysqlDay) {
-                $query->whereRaw('DAYOFWEEK(CONVERT_TZ(starts_at, @@session.time_zone, "+00:00")) = ?', [$mysqlDay]);
-            }
+            $ids = $query->clone()->without(['academyClass.program', 'instructor.user'])->get(['id', 'starts_at'])
+                ->filter(fn (ClassSession $session) => strtolower(
+                    $session->starts_at->timezone('Africa/Addis_Ababa')->format('l')
+                ) === strtolower($request->string('day')))
+                ->modelKeys();
+
+            $query->whereKey($ids);
         }
 
         $sessions = $query->paginate(15)->withQueryString();
@@ -52,9 +46,10 @@ class ScheduleController extends Controller
             ->orderBy('name')
             ->get();
 
-        $instructors = Instructor::where('is_active', true)
-            ->orderBy('user.name', 'asc')
-            ->get();
+        $instructors = Instructor::with('user')
+            ->where('is_active', true)
+            ->get()
+            ->sortBy('user.name');
 
         $days = [
             'monday' => 'Monday',
