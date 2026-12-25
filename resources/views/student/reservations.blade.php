@@ -13,12 +13,6 @@
 
     <div class="px-5 py-8 md:px-8 md:py-10">
         <div class="mx-auto max-w-4xl">
-            @if (session('success'))
-                <div class="mb-6 flex items-start gap-3 border border-success/40 bg-success/10 p-4 text-sm text-[#BFE8CF]" role="status">
-                    {{ session('success') }}
-                </div>
-            @endif
-
             <div x-data="{ tab: 0 }">
                 <div class="flex gap-1 border-b border-border" role="tablist" aria-label="Reservation lists">
                     @foreach ($groups as $i => [$label, $items])
@@ -48,7 +42,7 @@
                         @if ($items->isNotEmpty())
                             <ul>
                                 @foreach ($items as $reservation)
-                                    <x-student.reservation-row :reservation="$reservation" :muted="$muted" />
+                                    <x-student.reservation-row :reservation="$reservation" :muted="$muted" :cancellable="$i === 0" />
                                 @endforeach
                             </ul>
                         @else

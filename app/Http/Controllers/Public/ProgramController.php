@@ -25,7 +25,7 @@ class ProgramController extends Controller
             abort(404);
         }
 
-        $classes = $program->academyClasses()->with('instructor.user')->get();
+        $classes = $program->academyClasses()->where('is_active', true)->with('instructor.user')->get();
 
         $upcomingSessions = ClassSession::with(['academyClass', 'instructor.user'])
             ->whereIn('class_id', $classes->pluck('id'))

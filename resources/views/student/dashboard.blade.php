@@ -5,7 +5,7 @@
 @section('content')
     @php
         $upcomingList = $upcoming ?? collect();
-        $next = $upcomingList->first();
+        $next = $upcomingList->firstWhere('classSession.status', 'scheduled');
         $nextStart = $next?->classSession?->starts_at?->timezone('Africa/Addis_Ababa');
     @endphp
 
@@ -32,11 +32,10 @@
             </section>
 
             {{-- Stats --}}
-            <dl class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-3" data-stagger="90">
+            <dl class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2" data-stagger="90">
                 @foreach ([
-                    ['Active Reservations', $activeReservations, 'Current'],
                     ['Classes Attended', $totalAttended, 'Classes'],
-                    ['Upcoming', $upcomingList->count(), 'Booked'],
+                    ['Upcoming', $activeReservations, 'Booked'],
                 ] as [$label, $value, $unit])
                     <div class="reveal-up flex flex-col-reverse bg-background p-6 md:p-8">
                         <dt class="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">{{ $label }}</dt>

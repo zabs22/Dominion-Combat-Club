@@ -1,11 +1,11 @@
-@props(['reservation', 'muted' => false])
+@props(['reservation', 'muted' => false, 'cancellable' => false])
 
 @php
     $session = $reservation->classSession;
     $start = $session?->starts_at?->timezone('Africa/Addis_Ababa');
     $title = $session?->academyClass?->title ?? 'Class';
     $instructor = $session?->instructor?->user?->name;
-    $status = strtolower((string) $reservation->status);
+    $status = $session?->status === 'cancelled' ? 'class cancelled' : strtolower((string) $reservation->status);
     $statusClass = match ($status) {
         'confirmed' => 'border-success/40 bg-success/10 text-[#BFE8CF]',
         'cancelled' => 'border-white/15 text-foreground-muted',
@@ -25,6 +25,14 @@
         </p>
         @if ($reservation->booking_reference)
             <p class="mt-1 font-mono text-[11px] tracking-wider text-foreground-muted/80">{{ $reservation->booking_reference }}</p>
+        @endif
+        @if ($cancellable && $status === 'confirmed')
+            <form method="POST" action="{{ route('student.reservations.cancel', $reservation->id) }}" class="mt-2"
+                  onsubmit="return confirm('Cancel your place in this class?')">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="min-h-8 text-xs text-foreground-muted underline underline-offset-4 hover:text-foreground ring-d">Cancel booking<span class="sr-only">: {{ $title }}</span></button>
+            </form>
         @endif
     </div>
     <span class="col-start-2 justify-self-start border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] sm:col-start-auto sm:justify-self-end {{ $statusClass }}">

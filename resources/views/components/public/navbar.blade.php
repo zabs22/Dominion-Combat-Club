@@ -1,10 +1,11 @@
 @php
-    // Pages that do not exist yet (for example About or Login) are left out until their route is added.
+    // Pages that do not exist yet (for example About) are left out until their route is added.
     $items = array_filter(\App\Support\SiteNavigation::primary(), fn ($item) => $item['url']);
-    $login = \App\Support\SiteNavigation::item('Student login', 'login');
-    if ($login['url']) {
-        $items[] = $login;
-    }
+    $items[] = match (auth()->user()?->role) {
+        'admin' => \App\Support\SiteNavigation::item('Admin', 'admin.dashboard'),
+        'student' => \App\Support\SiteNavigation::item('My schedule', 'student.dashboard'),
+        default => \App\Support\SiteNavigation::item('Log in', 'login'),
+    };
 @endphp
 
 <header x-data="siteHeader" @keydown.escape.window="open = false" class="site-header flood">
@@ -13,7 +14,7 @@
             {{ config('academy.name') }}
         </a>
 
-        <nav aria-label="Primary" class="hidden items-center gap-7 lg:flex">
+        <nav aria-label="Primary" class="hidden items-center gap-5 whitespace-nowrap lg:flex xl:gap-7">
             @foreach ($items as $item)
                 <a href="{{ $item['url'] }}" class="nav-link" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
             @endforeach
@@ -21,7 +22,7 @@
 
         <div class="hidden items-center gap-6 lg:flex">
             @unless (request()->routeIs('home'))
-                <x-public.rank-picker name="rank-header" class="hidden xl:flex" />
+                <div class="hidden min-[1440px]:block"><x-public.rank-picker name="rank-header" /></div>
             @endunless
             <x-public.button size="sm" :href="route('trial.create')">Book a free trial</x-public.button>
         </div>

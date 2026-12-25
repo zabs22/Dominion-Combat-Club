@@ -3,56 +3,45 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Reservation;
-use App\Models\ClassSession;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreReservationRequest;
+use App\Services\ReservationService;
+use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
     public function index()
     {
-        $student = auth()->user()->student;
+        $mine = fn () => auth()->user()->student->reservations()
+            ->with(['classSession.academyClass', 'classSession.instructor.user']);
 
-        $upcoming = Reservation::where('student_id', $student->id)
-            ->where('status', 'confirmed')
-            ->whereHas('classSession', function ($query) {
-                $query->where('starts_at', '>=', now());
-            })
-            ->with(['classSession.academyClass', 'classSession.instructor.user'])
-            ->latest('classSession.starts_at')
-            ->get();
-
-        $past = Reservation::where('student_id', $student->id)
-            ->where('status', 'confirmed')
-            ->whereHas('classSession', function ($query) {
-                $query->where('starts_at', '<', now());
-            })
-            ->with(['classSession.academyClass', 'classSession.instructor.user'])
-            ->latest('classSession.starts_at')
-            ->take(10)
-            ->get();
-
-        $cancelled = Reservation::where('student_id', $student->id)
-            ->where('status', 'cancelled')
-            ->latest('cancelled_at')
-            ->take(10)
-            ->get();
-
-        return view('student.reservations', compact('upcoming', 'past', 'cancelled'));
+        return view('student.reservations', [
+            'upcoming' => $mine()->upcoming()->get(),
+            'past' => $mine()->past()->take(10)->get(),
+            'cancelled' => $mine()->where('status', 'cancelled')->latest('cancelled_at')->take(10)->get(),
+        ]);
     }
 
-    public function cancel($id)
+    public function store(StoreReservationRequest $request, ReservationService $reservations)
     {
-        $student = auth()->user()->student;
-        $reservation = Reservation::where('id', $id)
-            ->where('student_id', $student->id)
-            ->firstOrFail();
+        $target = redirect()->route('student.reservations.index');
 
-        $reservation->status = 'cancelled';
-        $reservation->cancelled_at = now();
-        $reservation->cancellation_reason = 'Cancelled by student';
-        $reservation->save();
+        try {
+            $reservations->bookForStudent($request->integer('class_session_id'), $request->user()->student);
+        } catch (ValidationException $error) {
+            return $target->withErrors($error->errors());
+        }
 
-        return back()->with('success', 'Reservation cancelled successfully.');
+        return $target->with('success', 'Your class is booked.');
+    }
+
+    public function cancel(int $reservation)
+    {
+        auth()->user()->student->reservations()->upcoming()->findOrFail($reservation)->update([
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+            'cancellation_reason' => 'Cancelled by student',
+        ]);
+
+        return back()->with('success', 'Your booking is cancelled.');
     }
 }

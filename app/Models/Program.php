@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Program extends Model
 {
+    protected $fillable = [
+        'name', 'description', 'audience', 'minimum_age', 'maximum_age', 'sort_order', 'is_active',
+    ];
+
+    protected $casts = ['is_active' => 'boolean'];
+
     public function academyClasses(): HasMany
     {
         return $this->hasMany(AcademyClass::class, 'program_id');

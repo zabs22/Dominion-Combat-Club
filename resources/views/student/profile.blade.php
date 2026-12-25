@@ -17,15 +17,15 @@
                     </span>
                     <div class="min-w-0">
                         <h2 class="truncate font-display text-3xl leading-none tracking-wide text-foreground">{{ $user->name }}</h2>
-                        <p class="mt-1 truncate text-sm text-foreground-muted">{{ $user->email }}</p>
+                        <p class="mt-1 truncate text-sm text-foreground-muted">{{ $user->phone }}</p>
                     </div>
                 </div>
 
                 <dl class="grid sm:grid-cols-2">
                     @foreach ([
                         ['Name', $user->name],
-                        ['Email', $user->email],
-                        ['Phone', $student->phone ?? 'Not provided'],
+                        ['Email', $user->email ?? 'Not provided'],
+                        ['Phone', $user->phone],
                         ['Date of Birth', $student->date_of_birth ?? 'Not provided'],
                     ] as [$label, $value])
                         <div class="border-b border-border p-6 sm:odd:border-r md:px-8">
@@ -37,8 +37,8 @@
 
                 <div class="p-6 md:px-8">
                     <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">Emergency Contact</p>
-                    <p class="mt-2 text-base text-foreground">{{ $student->guardians()->where('pivot_is_primary', 1) ? 'Set' : 'Not provided' }}</p>
-                    <a href="#" class="link-u mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-accent-hover ring-d">Update emergency contact</a>
+                    <p class="mt-2 text-base text-foreground">{{ $student->guardians()->wherePivot('is_primary', true)->exists() ? 'Set' : 'Not provided' }}</p>
+                    <p class="mt-4 text-sm text-foreground-muted">To change your details or password, ask at the academy.</p>
                 </div>
             </section>
         </div>

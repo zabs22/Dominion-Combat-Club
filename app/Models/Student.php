@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Student extends Model
 {
@@ -29,9 +30,14 @@ class Student extends Model
         return $this->hasMany(Reservation::class);
     }
 
+    public function attendances(): HasManyThrough
+    {
+        return $this->hasManyThrough(Attendance::class, Reservation::class);
+    }
+
     public function guardians()
     {
-        return $this->belongsToMany(Guardian::class)
+        return $this->belongsToMany(Guardian::class, 'student_guardians')
             ->withPivot('is_primary')
             ->withTimestamps();
     }
