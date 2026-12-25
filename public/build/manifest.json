@@ -4,7 +4,7 @@
     "name": "module.esm"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BNT7IG4i.css",
+    "file": "assets/app-bsGakD3C.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,7 +13,7 @@
     ]
   },
   "resources/css/site.css": {
-    "file": "assets/site-BrWoam7D.css",
+    "file": "assets/site-YiruWP_E.css",
     "src": "resources/css/site.css",
     "isEntry": true,
     "name": "site",
@@ -37,7 +37,7 @@
     "isDynamicEntry": true
   },
   "resources/js/site.js": {
-    "file": "assets/site-D1Q21d4N.js",
+    "file": "assets/site-JfntjOeo.js",
     "name": "site",
     "src": "resources/js/site.js",
     "isEntry": true,

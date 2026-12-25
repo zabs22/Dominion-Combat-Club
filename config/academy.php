@@ -84,6 +84,90 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Video testimonials
+    |--------------------------------------------------------------------------
+    | Only add real, approved student videos here. Portrait 9:16 works best.
+    | [
+    |     'name' => '...',
+    |     'video' => 'https://www.instagram.com/reel/...',
+    |     'poster' => 'images/videos/file.jpg', // thumbnail in /public, or a URL
+    |     'detail' => 'Blue belt, 2 years',  // optional
+    |     'rank' => 'blue',                  // optional, colours the strip
+    |     'quote' => '...',                  // optional
+    | ]
+    | 'video' takes the full link to a public Instagram, TikTok or YouTube
+    | post, or an .mp4 (URL, or path in /public). Copy the link from the
+    | browser: short links such as vm.tiktok.com do not work. Always add a
+    | poster, because the sites do not supply a thumbnail.
+    | When empty, production hides the section and every other environment
+    | shows labelled placeholders.
+    */
+    'video_testimonials' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pricing
+    |--------------------------------------------------------------------------
+    | Only add real plans here. Up to four fit in one row. Each entry:
+    | [
+    |     'name' => '...',
+    |     'price' => '...',               // as shown, with the currency
+    |     'period' => 'per month',
+    |     'note' => '...',                // optional, e.g. the billed total
+    |     'features' => ['...', '...'],
+    |     'recommended' => true,          // optional, on one plan
+    |     'cta' => '...', 'url' => '...', // optional, default: free trial
+    | ]
+    | When empty, production hides the section and every other environment
+    | shows labelled placeholders.
+    */
+    'pricing' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Phone showcase
+    |--------------------------------------------------------------------------
+    | Real screenshots only, in iPhone proportions (393 x 852, for example
+    | 1179 x 2556 pixels). 'route' and 'action' add an optional link. Only show
+    | features that visitors can use today. A missing image shows a placeholder,
+    | and in production that screen is left out.
+    */
+    'showcase' => [
+        'title' => 'From curious to booked, on your phone',
+        'note' => 'Screens show sample classes.', // null to hide
+        'screens' => [
+            [
+                'label' => 'Find your class',
+                'text' => 'Set your age and how you want to train. The class finder suggests the program that fits.',
+                'image' => 'images/app/finder.webp',
+                'alt' => 'Class finder on a phone, with an age slider and a suggested program',
+                'route' => 'programs.index', 'action' => 'See the programs',
+            ],
+            [
+                'label' => 'Check for space',
+                'text' => 'Each square on the schedule is one place in the class. Coloured squares are taken.',
+                'image' => 'images/app/schedule.webp',
+                'alt' => 'Class schedule on a phone, with squares showing taken and free places',
+                'route' => 'schedule.index', 'action' => 'See the schedule',
+            ],
+            [
+                'label' => 'Book a free trial',
+                'text' => 'Pick a class and leave your name, email and phone number.',
+                'image' => 'images/app/booking.webp',
+                'alt' => 'Trial booking form on a phone, with one class selected',
+                'route' => 'trial.create', 'action' => 'Choose your class',
+            ],
+            [
+                'label' => 'Get your pass',
+                'text' => 'Your trial pass shows the class, the time and your booking reference.',
+                'image' => 'images/app/pass.webp',
+                'alt' => 'Free trial pass on a phone, with class, time and reference',
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Primary navigation
     |--------------------------------------------------------------------------
     | 'route' is a named route. Entries whose route is not registered are

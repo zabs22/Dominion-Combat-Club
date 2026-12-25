@@ -292,6 +292,150 @@
 .wipe:has(.wipe-input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; }
 
 /* ==========================================================================
+   Rail: a row of cards to drag, swipe or step through
+   ========================================================================== */
+.rail {
+    --edge: max(1.25rem, (100% - 1440px) / 2 + 1.25rem);
+    overflow-x: auto;
+    padding: 0.5rem var(--edge);
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+@media (min-width: 768px) { .rail { --edge: max(2.5rem, (100% - 1440px) / 2 + 2.5rem); } }
+.rail::-webkit-scrollbar { display: none; }
+.rail:focus-visible { outline-offset: -3px; }
+.rail > ul { display: flex; gap: 1.5rem; width: max-content; }
+.rail li { flex: none; width: clamp(15rem, 70vw, 17.5rem); scroll-snap-align: start; }
+@media (min-width: 768px) { .rail li { width: clamp(15rem, min(23vw, 30svh), 19rem); } }
+.rail.is-draggable { cursor: grab; }
+.rail.is-dragging { cursor: grabbing; user-select: none; }
+.rail.is-loose { scroll-snap-type: none; }
+
+.rail-arrow {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 2px currentColor;
+    cursor: pointer;
+    transition: background-color 0.25s, color 0.25s, opacity 0.25s, transform 0.12s;
+}
+.rail-arrow:hover:enabled { background: var(--color-ink); color: #fff; }
+.rail-arrow:active:enabled { transform: scale(0.96); }
+.rail-arrow:disabled { opacity: 0.3; cursor: default; }
+
+/* Video review */
+.clip-screen { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 6px 6px 0 0; }
+.clip-cover { position: absolute; inset: 0; width: 100%; cursor: inherit; }
+.clip-cover:focus-visible { outline-offset: -6px; }
+.clip-screen .photo { transition: transform 0.8s var(--ease); }
+.clip:hover .photo { transform: scale(1.03); }
+.clip-cover .btn { position: absolute; left: 1.25rem; bottom: 1.25rem; cursor: pointer; }
+.clip-cover:not(:has(img)) .btn { --cloth: var(--color-ink); --bar: var(--color-accent); }
+.clip:hover .btn { background-size: 1.7rem 100%; }
+.clip-error { position: absolute; inset: 1.25rem 1.25rem auto; font-weight: 600; }
+.clip-error:not(:empty) { padding: 0.6rem 0.8rem; border-radius: 3px; background: var(--color-ink); color: #fff; }
+
+/* Entrance, once, when a section scrolls into view (site.js adds .is-waiting) */
+[data-enter] .clip { transition: opacity 0.6s calc(var(--i, 0) * 70ms), transform 0.9s calc(var(--i, 0) * 70ms) var(--ease); }
+[data-enter].is-waiting .clip { opacity: 0; transform: translateX(4rem); }
+[data-enter] .plan { transition: opacity 0.6s calc(var(--i, 0) * 90ms), transform 0.9s calc(var(--i, 0) * 90ms) var(--ease), background-color 0.9s var(--ease), color 0.5s; }
+[data-enter].is-waiting .plan { opacity: 0; transform: translateY(2.5rem); }
+
+[data-enter] .phone { transition: opacity 0.6s, transform 1s var(--ease); }
+[data-enter].is-waiting .phone { opacity: 0; transform: translateY(4rem); }
+
+/* ==========================================================================
+   Phone showcase
+   ========================================================================== */
+.showcase { display: grid; gap: 2rem; }
+.showcase-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+.showcase-tab { position: relative; cursor: pointer; }
+.showcase-tab input { position: absolute; opacity: 0; }
+.showcase-tab span { display: block; padding: 0.55rem 0; font-weight: 650; border-bottom: 4px solid transparent; transition: border-color 0.25s; }
+.showcase-tab input:checked + span { border-color: currentColor; }
+.showcase-tab input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 3px; }
+.showcase-text { display: grid; }
+.showcase-text > div { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.4s; }
+.showcase-text > .is-on { visibility: visible; opacity: 1; }
+@media (min-width: 1024px) {
+    .showcase { grid-template: auto auto auto 1fr auto / 1.25fr 1fr; gap: 0 5rem; }
+    .showcase > * { grid-column: 1; }
+    .showcase-phone { grid-area: 1 / 2 / -1 / 3; align-self: center; }
+    .showcase-tabs { display: grid; justify-items: start; gap: 0; margin-top: 2.5rem; }
+    .showcase-note { grid-row: 5; }
+    .showcase-text { margin: 2rem 0; }
+    /* a belt grows in front of the chosen line */
+    .showcase-tab span { display: flex; align-items: center; padding: 0.6rem 0; border: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.1; }
+    .showcase-tab span::before { content: ''; width: 0; height: 0.9rem; background: linear-gradient(90deg, var(--flood), var(--flood)) no-repeat 82% 0 / 18% 100% currentColor; transition: width 0.45s var(--ease), margin 0.45s var(--ease); }
+    .showcase-tab:hover span::before { width: 1.2rem; margin-right: 0.9rem; }
+    .showcase-tab input:checked + span::before { width: 3.6rem; margin-right: 1.1rem; }
+}
+
+.phone {
+    --w: clamp(16rem, 37svh, 21rem);
+    position: relative;
+    width: var(--w);
+    margin-inline: auto;
+    padding: calc(var(--w) * 0.032);
+    border-radius: calc(var(--w) * 0.175);
+    background: #08090d;
+    box-shadow: 0 0 0 3px #3b3e47, 0 0 0 4px #888c97, 0 40px 60px -30px rgb(8 12 34 / 0.7);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+}
+.phone:active { cursor: grabbing; }
+/* side buttons */
+.phone::before, .phone::after { content: ''; position: absolute; width: 4px; border-radius: 2px; background: #555963; }
+.phone::before { left: -7px; top: 24%; height: 7%; box-shadow: 0 calc(var(--w) * 0.19) #555963; }
+.phone::after { right: -7px; top: 28%; height: 12%; }
+.phone-screen { position: relative; overflow: hidden; aspect-ratio: 393 / 852; border-radius: calc(var(--w) * 0.145); background: #000; }
+/* camera island */
+.phone-screen::after { content: ''; position: absolute; top: 1.4%; left: 50%; width: 31%; height: 4.2%; border-radius: 99px; background: #000; transform: translateX(-50%); }
+.phone-strip { display: flex; height: 100%; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform 0.6s var(--ease); }
+.phone-strip > li { flex: 0 0 100%; }
+.phone-strip img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ==========================================================================
+   Pricing: each plan ends in a belt, and its rank bar widens on hover
+   ========================================================================== */
+.plans { display: grid; gap: 1.5rem; }
+.plan {
+    --c: var(--accent);
+    --b: var(--color-ink);
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.75rem;
+    padding: 1.75rem 1.75rem 2.65rem;
+    overflow: hidden;
+    border-radius: 6px;
+}
+.plan:not(.plan-top) { background: #fff; box-shadow: inset 0 0 0 2px var(--color-line); }
+.plan-top { --c: var(--on-flood); --b: var(--accent); }
+.plan-price { font-family: var(--font-display); font-weight: 850; font-size: clamp(2.1rem, 3.2vw, 3rem); line-height: 1; letter-spacing: -0.02em; }
+.plan:not(.plan-top) .plan-note { color: var(--color-soft); }
+.plan-features { display: grid; align-content: start; gap: 0.7rem; }
+.plan-features li { position: relative; padding-left: 2rem; }
+.plan-features li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 1.2rem; height: 0.5rem; background: var(--c); }
+.plan .rank-strip { position: absolute; inset: auto 0 0; transition: background-size 0.35s var(--ease); }
+.plan:hover .rank-strip { background-size: 26% 100%; }
+@media (min-width: 640px) and (max-width: 1023px) {
+    .plan { grid-template: auto 1fr / 1fr 1fr; column-gap: 2.5rem; }
+    .plan-features { grid-area: 1 / 2 / 3 / 3; }
+    .plan-action { align-self: end; }
+}
+@media (min-width: 1024px) {
+    .plans { grid-template-columns: repeat(var(--plans), minmax(0, 1fr)); }
+    /* shared rows keep prices, features and buttons level across the cards */
+    .plan { grid-row: span 3; grid-template-rows: subgrid; }
+}
+
+/* ==========================================================================
    Timetable: each square of mat is one place in the class
    ========================================================================== */
 .slot { display: grid; gap: 0.5rem 2rem; align-items: center; padding: 1.4rem 0; border-top: 2px solid var(--color-line); }

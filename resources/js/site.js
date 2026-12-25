@@ -60,6 +60,136 @@ Alpine.data('trialPass', (sessions, selected, name) => ({
     },
 }));
 
+/* Rail: arrows, and dragging with a mouse. Touch uses the browser's own scrolling. */
+Alpine.data('rail', () => ({
+    atStart: true,
+    atEnd: false,
+    overflows: false,
+    init() {
+        const rail = this.$refs.rail;
+        rail.addEventListener('scroll', () => this.measure(), { passive: true });
+        new ResizeObserver(() => this.measure()).observe(rail);
+        this.measure();
+        this.drag(rail);
+    },
+    measure() {
+        const { scrollLeft, scrollWidth, clientWidth } = this.$refs.rail;
+        this.overflows = scrollWidth - clientWidth > 4;
+        this.atStart = scrollLeft < 4;
+        this.atEnd = scrollLeft > scrollWidth - clientWidth - 4;
+        this.$refs.rail.classList.toggle('is-draggable', this.overflows);
+    },
+    /* Scroll positions at which each card rests against the left edge */
+    stops() {
+        const rail = this.$refs.rail;
+        const end = rail.scrollWidth - rail.clientWidth;
+        const cards = [...rail.querySelectorAll('li')];
+        return cards.map((card) => Math.min(end, card.offsetLeft - cards[0].offsetLeft));
+    },
+    glide(left) {
+        this.$refs.rail.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });
+    },
+    /* Move by as many cards as are fully visible */
+    step(direction) {
+        const rail = this.$refs.rail;
+        const stops = this.stops();
+        const card = stops[1] || rail.clientWidth;
+        const target = rail.scrollLeft + direction * Math.max(1, Math.floor(rail.clientWidth / card) - 1) * card;
+        this.glide(nearest(stops, target));
+    },
+    drag(rail) {
+        let from = null;
+        let moved = false;
+        let speed = 0;
+        let settle;
+
+        const tighten = () => { if (!from) rail.classList.remove('is-loose'); };
+        rail.addEventListener('scrollend', tighten);
+
+        rail.addEventListener('pointerdown', (e) => {
+            moved = false;
+            if (e.pointerType !== 'mouse' || e.button !== 0 || !this.overflows || e.target.closest('video, iframe')) return;
+            from = { x: e.clientX, left: rail.scrollLeft, lastX: e.clientX, time: e.timeStamp };
+            speed = 0;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!from) return;
+            if (!moved) {
+                if (Math.abs(e.clientX - from.x) < 6) return;
+                moved = true;
+                clearTimeout(settle);
+                rail.classList.add('is-loose', 'is-dragging');
+            }
+            const elapsed = e.timeStamp - from.time;
+            if (elapsed > 0) speed = (from.lastX - e.clientX) / elapsed;
+            from.lastX = e.clientX;
+            from.time = e.timeStamp;
+            rail.scrollLeft = from.left + from.x - e.clientX;
+        });
+        const release = (e) => {
+            if (!from) return;
+            const flick = e.timeStamp - from.time < 80 ? speed * 220 : 0;
+            from = null;
+            if (!moved) return;
+            rail.classList.remove('is-dragging');
+            this.glide(nearest(this.stops(), rail.scrollLeft + flick));
+            settle = setTimeout(tighten, 900); // for browsers without scrollend
+        };
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+
+        /* Letting go of a drag must not press play */
+        rail.addEventListener('click', (e) => {
+            if (!moved) return;
+            moved = false;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+        rail.addEventListener('dragstart', (e) => e.preventDefault());
+    },
+}));
+
+const nearest = (stops, target) => stops.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a));
+
+/* Video review: plays on request, and only one at a time. */
+Alpine.data('clip', () => ({
+    playing: false,
+    failed: false,
+    play() {
+        const video = this.$refs.video;
+        this.failed = false;
+        this.playing = true;
+        window.dispatchEvent(new CustomEvent('clip-play', { detail: this.$root }));
+        if (!video) return; // social posts: the template creates their player
+        video.play().catch((error) => {
+            if (error.name === 'AbortError') return;
+            this.stop();
+            this.failed = true;
+        });
+        this.$nextTick(() => video.focus({ preventScroll: true }));
+    },
+    stop() {
+        this.$refs.video?.pause();
+        this.playing = false;
+    },
+}));
+
+/* Phone showcase: tabs choose a screen, and a swipe on the phone does the same. */
+Alpine.data('showcase', (count) => ({
+    at: 0,
+    from: null,
+    grab(e) {
+        this.from = e.clientX;
+    },
+    swipe(e) {
+        if (this.from === null) return;
+        const distance = e.clientX - this.from;
+        this.from = null;
+        if (Math.abs(distance) < 40) return;
+        this.at = Math.max(0, Math.min(count - 1, this.at - Math.sign(distance)));
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
 
@@ -90,6 +220,20 @@ if (!still) {
             el.style.setProperty('--lx', 0);
             el.style.setProperty('--ly', 0);
         });
+    });
+}
+
+/* Sections marked data-enter bring their cards in once. */
+if (!still && 'IntersectionObserver' in window) {
+    const arrivals = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        target.classList.remove('is-waiting');
+        arrivals.unobserve(target);
+    }), { rootMargin: '0px 0px -20% 0px' });
+    document.querySelectorAll('[data-enter]').forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight) return;
+        el.classList.add('is-waiting');
+        arrivals.observe(el);
     });
 }
 
