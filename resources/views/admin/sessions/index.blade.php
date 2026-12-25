@@ -2,7 +2,7 @@
 
 @section('page-title', 'Schedule')
 
-@section('content')
+@section('page')
     <x-admin.list :items="$sessions" empty="Nothing is scheduled yet." :add="route('admin.sessions.create')" add-label="Add to schedule">
         @foreach ($sessions as $session)
             <x-admin.session-row :session="$session" />

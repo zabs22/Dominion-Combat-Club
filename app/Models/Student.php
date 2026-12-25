@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
@@ -28,6 +29,18 @@ class Student extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    /** Classes the client is registered in. */
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(AcademyClass::class, 'class_registrations', 'student_id', 'class_id')->withTimestamps();
+    }
+
+    /** Latest first. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('paid_on')->orderByDesc('id');
     }
 
     public function attendances(): HasManyThrough

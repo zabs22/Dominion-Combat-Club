@@ -2,7 +2,7 @@
 
 @section('page-title', $program->exists ? 'Edit program' : 'Add program')
 
-@section('content')
+@section('page')
     <x-admin.form :action="$program->exists ? route('admin.programs.update', $program) : route('admin.programs.store')" :update="$program->exists" :back="route('admin.programs.index')">
         <x-admin.field name="name" label="Name" :value="$program->name" required wide />
         <x-admin.field name="description" label="Description" type="textarea" :value="$program->description" required wide />

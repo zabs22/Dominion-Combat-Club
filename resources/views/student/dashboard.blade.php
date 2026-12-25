@@ -1,88 +1,86 @@
-@extends('layouts.student')
+@extends('layouts.public', ['title' => 'My classes'])
 
-@section('page-title', 'Dashboard')
+@php
+    $zone = 'Africa/Addis_Ababa';
+    $next = $upcoming->onFirstPage() ? $upcoming->firstWhere('classSession.status', 'scheduled')?->classSession : null;
+    $start = $next?->starts_at->timezone($zone);
+@endphp
 
 @section('content')
-    @php
-        $upcomingList = $upcoming ?? collect();
-        $next = $upcomingList->firstWhere('classSession.status', 'scheduled');
-        $nextStart = $next?->classSession?->starts_at?->timezone('Africa/Addis_Ababa');
-    @endphp
+    <x-public.page-header :title="'Hello, '.Str::before(auth()->user()->name, ' ')" belt="wave"
+                          :subtitle="$next ? 'Your next class is '.$next->academyClass->title.', '.$start->format('l, F j').' at '.$start->format('g:i A').'.' : null" />
 
-    <div class="px-5 py-8 md:px-8 md:py-10">
-        <div class="mx-auto max-w-6xl">
-            {{-- Welcome banner --}}
-            <section class="grain reveal-fade relative overflow-hidden border border-border bg-background-secondary p-6 md:p-10">
-                <div class="absolute inset-0 bg-[radial-gradient(60%_120%_at_100%_0%,rgba(198,40,40,0.25),transparent_65%)]" aria-hidden="true"></div>
-                <div class="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-                    <div>
-                        <p class="eyebrow"><span>Welcome back</span></p>
-                        <h2 class="display-lg mt-5 text-foreground">{{ auth()->user()->name ?? 'Student' }}</h2>
-                        @if ($nextStart)
-                            <p class="mt-4 text-sm text-foreground-muted md:text-base">
-                                Next class: <span class="text-foreground">{{ $next->classSession->academyClass->title ?? 'Class' }}</span>
-                                &middot; {{ $nextStart->format('l, M j \a\t g:i A') }}
-                            </p>
-                        @else
-                            <p class="mt-4 text-sm text-foreground-muted md:text-base">No upcoming classes booked.</p>
-                        @endif
-                    </div>
-                    <x-public.button variant="primary" :href="route('schedule.index')" :arrow="true">Browse Schedule</x-public.button>
-                </div>
-            </section>
+    @if (session('success'))
+        <x-public.container class="pt-12"><x-public.notice /></x-public.container>
+    @endif
 
-            {{-- Stats --}}
-            <dl class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2" data-stagger="90">
-                @foreach ([
-                    ['Classes Attended', $totalAttended, 'Classes'],
-                    ['Upcoming', $activeReservations, 'Booked'],
-                ] as [$label, $value, $unit])
-                    <div class="reveal-up flex flex-col-reverse bg-background p-6 md:p-8">
-                        <dt class="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">{{ $label }}</dt>
-                        <dd class="flex items-baseline gap-2">
-                            <span class="font-display text-6xl leading-none text-foreground" x-data="countUp({{ (int) $value }})" x-text="value">{{ $value }}</span>
-                            <span class="text-xs uppercase tracking-[0.16em] text-foreground-muted">{{ $unit }}</span>
-                        </dd>
-                    </div>
-                @endforeach
-            </dl>
+    <section class="py-16 md:py-24" aria-labelledby="class-heading">
+        <x-public.container>
+            <h2 id="class-heading" class="t-section">{{ $classes->count() > 1 ? 'My classes' : 'My class' }}</h2>
+            @if ($classes->isEmpty())
+                <p class="t-lead mt-6">You are not registered in a class yet. Ask at the academy and we will add you.</p>
+                <x-public.button class="mt-8" :href="route('contact')">Contact the academy</x-public.button>
+            @else
+                <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($classes as $class)
+                        <li class="plan plan-top flood !flex flex-col">
+                            <p>{{ $class->program->name }}</p>
+                            <h3 class="t-card">{{ $class->title }}</h3>
+                            <p class="mt-auto">With {{ $class->instructor->user->name ?? 'a coach to be announced' }}<br>{{ $class->duration_minutes }} minutes</p>
+                            <span class="rank-strip" aria-hidden="true"></span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-public.container>
+    </section>
 
-            <div class="mt-6 grid gap-6 lg:grid-cols-2">
-                {{-- Upcoming --}}
-                <section class="panel reveal-up p-6 md:p-8">
-                    <div class="flex items-center justify-between border-b border-border pb-5">
-                        <h2 class="font-display text-2xl leading-none tracking-wide text-foreground">Upcoming Classes</h2>
-                        @if (Route::has('student.reservations.index'))
-                            <a href="{{ route('student.reservations.index') }}" class="link-u text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground-muted hover:text-foreground ring-d">View all</a>
-                        @endif
-                    </div>
-                    @if ($upcomingList->isNotEmpty())
-                        <ul>
-                            @foreach ($upcomingList as $reservation)
-                                <x-student.reservation-row :reservation="$reservation" />
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="py-10 text-center text-sm text-foreground-muted">No upcoming classes.</p>
-                    @endif
-                </section>
+    <section id="schedule" class="bg-white py-16 md:py-24" aria-labelledby="schedule-heading">
+        <x-public.container>
+            <h2 id="schedule-heading" class="t-section">My schedule</h2>
+            @if ($upcoming->isEmpty())
+                <p class="t-lead mt-6">You have no classes coming up.</p>
+            @else
+                <p class="mt-4 text-soft">Times are Addis Ababa time.</p>
+                <ul class="mt-10">
+                    @foreach ($upcoming as $reservation)
+                        @php
+                            $session = $reservation->classSession;
+                            $start = $session->starts_at->timezone($zone);
+                            $cancelled = $session->status === 'cancelled';
+                        @endphp
+                        <li @class(['slot', 'is-full' => $cancelled])>
+                            <div>
+                                <p @class(['slot-time', 'line-through' => $cancelled])><time datetime="{{ $start->toIso8601String() }}">{{ $start->format('g:i A') }}</time></p>
+                                <p class="text-soft">until {{ $session->ends_at->timezone($zone)->format('g:i A') }}</p>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold leading-snug">{{ $session->academyClass->title ?? 'Class' }}</h3>
+                                <p class="text-soft">with {{ $session->instructor->user->name ?? 'a coach to be announced' }}</p>
+                            </div>
+                            <p class="font-semibold">{{ $start->isToday() ? 'Today' : $start->format('l, F j') }}</p>
+                            <div class="lg:justify-self-end">
+                                @if ($cancelled)<span class="tag">Class cancelled</span>
+                                @elseif ($reservation->booking_type === 'trial')<span class="tag">Free trial</span>@endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                <x-public.pages :items="$upcoming" />
+            @endif
+        </x-public.container>
+    </section>
 
-                {{-- Recent Activity --}}
-                <section class="panel reveal-up p-6 md:p-8" style="--reveal-delay: 100ms">
-                    <div class="border-b border-border pb-5">
-                        <h2 class="font-display text-2xl leading-none tracking-wide text-foreground">Recent Activity</h2>
-                    </div>
-                    @if ($recentActivity->isNotEmpty())
-                        <ul>
-                            @foreach ($recentActivity as $reservation)
-                                <x-student.reservation-row :reservation="$reservation" />
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="py-10 text-center text-sm text-foreground-muted">No recent activity.</p>
-                    @endif
-                </section>
-            </div>
-        </div>
-    </div>
+    <section class="py-16 md:py-24" aria-labelledby="payments-heading">
+        <x-public.container>
+            <h2 id="payments-heading" class="t-section">My payments</h2>
+            @if ($payments->isEmpty())
+                <p class="t-lead mt-6">No payments are recorded yet. They appear here after you pay at the academy.</p>
+            @else
+                <ul class="mt-10 max-w-4xl">
+                    @foreach ($payments as $payment)<x-public.payment-row :payment="$payment" />@endforeach
+                </ul>
+            @endif
+        </x-public.container>
+    </section>
 @endsection

@@ -7,6 +7,7 @@ use App\Models\ClassSession;
 use App\Models\Instructor;
 use App\Models\Program;
 use App\Models\Reservation;
+use App\Services\ReservationService;
 use App\Models\User;
 use App\Services\ClientService;
 use App\Support\Phone;
@@ -76,7 +77,7 @@ class PortalTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_page(): void
     {
-        foreach (['/admin/dashboard', '/admin/sessions', '/student/dashboard', '/student/reservations', '/student/profile'] as $page) {
+        foreach (['/admin/dashboard', '/admin/sessions', '/student/dashboard'] as $page) {
             $this->get($page)->assertRedirect(route('login'));
         }
     }
@@ -122,35 +123,102 @@ class PortalTest extends TestCase
         $user = User::firstWhere('phone', '+251922333444');
         $this->assertSame('student', $user->role);
         $this->assertSame(['Abebe', 'Bekele'], [$user->student->first_name, $user->student->last_name]);
-        $this->get('/student/dashboard')->assertOk()->assertSee('Abebe Bekele');
+        $this->get('/student/dashboard')->assertOk()->assertSee('Hello, Abebe')->assertSee('not registered in a class yet');
 
         $this->post('/logout');
         $this->post('/register', ['phone' => '+251922333444'] + $form)->assertSessionHasErrors('phone');
         $this->post('/register', ['phone' => '123'] + $form)->assertSessionHasErrors('phone');
     }
 
-    public function test_a_client_books_sees_and_cancels_a_class(): void
+    /** Saves the client form with these classes ticked. */
+    private function register(User $client, array $classes)
+    {
+        return $this->visitAs(User::firstWhere('role', 'admin') ?? $this->admin())->put("/admin/students/{$client->student->id}", [
+            'name' => $client->name, 'phone' => $client->phone, 'is_active' => 1, 'classes' => ['', ...$classes],
+        ]);
+    }
+
+    private function places(User $client): int
+    {
+        return $client->student->reservations()->upcoming()->count();
+    }
+
+    public function test_a_registered_client_sees_their_class_schedule_and_payments_only(): void
     {
         $this->seed(DemoSeeder::class);
-        $session = $this->openSession();
         $client = $this->client();
-        $this->visitAs($client);
+        $other = $this->client('+251911000003');
+        $class = $this->openSession()->academyClass;
+        $coming = ClassSession::where('class_id', $class->id)->where('starts_at', '>', now())->count();
 
-        $this->post('/student/reservations', ['class_session_id' => $session->id])->assertSessionHas('success');
-        $this->get('/student/dashboard')->assertOk()->assertSee($session->academyClass->title);
-        $this->get('/student/reservations')->assertOk()->assertSee('Cancel booking');
-        $this->get('/student/profile')->assertOk()->assertSee($client->phone);
-        $this->get('/schedule')->assertSee('You are booked');
+        $this->register($client, [$class->id])->assertSessionHasNoErrors();
+        $this->assertSame($coming, $this->places($client));
+        $this->register($client, [$class->id])->assertSessionHasNoErrors();
+        $this->assertSame($coming, $this->places($client));
 
-        $this->post('/student/reservations', ['class_session_id' => $session->id])->assertSessionHasErrors('reservation');
+        $payment = ['description' => 'Test plan', 'amount' => '1500', 'paid_on' => now()->format('Y-m-d'), 'ends_on' => now()->addMonth()->format('Y-m-d')];
+        $this->post("/admin/students/{$client->student->id}/payments", $payment)->assertSessionHasNoErrors();
+        $this->post("/admin/students/{$client->student->id}/payments", ['amount' => '-5', 'ends_on' => '2020-01-01'] + $payment)
+            ->assertSessionHasErrorsIn('payment', ['amount', 'ends_on']);
+        $this->get("/admin/students/{$client->student->id}/edit")->assertOk()->assertSee('1,500 birr');
 
-        $booking = Reservation::where('student_id', $client->student->id)->sole();
-        $this->visitAs($this->client('+251911000003'))->patch("/student/reservations/{$booking->id}/cancel")->assertNotFound();
-        $this->assertSame('confirmed', $booking->fresh()->status);
+        $this->visitAs($client)->get('/student/dashboard')->assertOk()
+            ->assertSee($class->title)->assertSee('Test plan')->assertSee('1,500 birr')
+            ->assertDontSee('Remove')->assertDontSee('Cancel booking');
+        $this->get('/schedule')->assertSee('You are in this class')->assertDontSee('Book class');
+        $this->post('/student/reservations', ['class_session_id' => 1])->assertNotFound();
+        $this->post("/admin/students/{$client->student->id}/payments", $payment)->assertForbidden();
+        $this->visitAs($other)->get('/student/dashboard')->assertDontSee('1,500 birr')->assertDontSee('Test plan');
 
-        $this->visitAs($client)->patch("/student/reservations/{$booking->id}/cancel")->assertSessionHas('success');
-        $this->assertSame('cancelled', $booking->fresh()->status);
-        $this->get('/student/reservations')->assertOk();
+        $id = $client->student->payments()->sole()->id;
+        $this->visitAs(User::firstWhere('role', 'admin'))->delete("/admin/students/{$other->student->id}/payments/{$id}")->assertNotFound();
+        $this->delete("/admin/students/{$client->student->id}/payments/{$id}")->assertSessionHas('success');
+        $this->assertSame(0, $client->student->payments()->count());
+    }
+
+    public function test_leaving_a_class_frees_the_coming_places_but_keeps_a_trial(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $client = $this->client();
+        $session = $this->openSession();
+        app(ReservationService::class)->bookForStudent($session->id, $client->student, 'trial');
+
+        $this->register($client, [$session->class_id])->assertSessionHasNoErrors();
+        $this->register($client, []);
+        $this->assertSame(0, $client->student->classes()->count());
+        $this->assertSame('trial', $client->student->reservations()->upcoming()->sole()->booking_type);
+
+        $this->register($client, [$session->class_id]);
+        $this->assertGreaterThan(1, $this->places($client));
+    }
+
+    public function test_a_full_class_refuses_a_registration_without_changing_anything(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $client = $this->client();
+        $session = $this->openSession();
+        $session->update(['capacity' => max(1, $session->confirmedReservations()->count())]);
+        if ($session->availableSeats()) {
+            app(ReservationService::class)->bookForStudent($session->id, $this->client('+251911000004')->student);
+        }
+
+        $this->register($client, [$session->class_id])->assertSessionHasErrors('classes');
+        $this->assertSame([0, 0], [$client->student->classes()->count(), $this->places($client)]);
+    }
+
+    public function test_new_times_give_registered_clients_a_place(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $client = $this->client();
+        $class = AcademyClass::first();
+        $this->register($client, [$class->id])->assertSessionHasNoErrors();
+        $this->register($this->client('+251911000005'), [$class->id])->assertSessionHasNoErrors();
+        $before = $this->places($client);
+
+        $form = ['class_id' => $class->id, 'date' => now()->addDays(60)->format('Y-m-d'), 'time' => '05:10', 'weeks' => 2];
+        $this->post('/admin/sessions', $form + ['capacity' => 1])->assertSessionHasErrors('capacity');
+        $this->post('/admin/sessions', $form)->assertSessionHasNoErrors();
+        $this->assertSame($before + 2, $this->places($client));
     }
 
     public function test_an_admin_builds_the_whole_schedule(): void
@@ -205,9 +273,8 @@ class PortalTest extends TestCase
         $this->seed(DemoSeeder::class);
         $client = $this->client();
         $session = $this->openSession();
-        $this->visitAs($client)->post('/student/reservations', ['class_session_id' => $session->id]);
+        $this->register($client, [$session->class_id])->assertSessionHasNoErrors();
 
-        $this->visitAs($this->admin());
         $form = ['date' => now('Africa/Addis_Ababa')->addDays(20)->format('Y-m-d'), 'time' => '07:30', 'capacity' => 0];
         $this->put("/admin/sessions/{$session->id}", $form)->assertSessionHasErrors('capacity');
         $this->put("/admin/sessions/{$session->id}", ['capacity' => 90, 'date' => '2020-01-01'] + $form)->assertSessionHasErrors('date');
@@ -216,7 +283,7 @@ class PortalTest extends TestCase
 
         $this->patch("/admin/sessions/{$session->id}/cancel")->assertSessionHas('success');
         $this->get("/admin/sessions/{$session->id}/edit")->assertNotFound();
-        $this->visitAs($client)->get('/student/reservations')->assertSee('Class cancelled');
+        $this->visitAs($client)->get('/student/dashboard')->assertSee('Class cancelled');
     }
 
     public function test_an_admin_sets_a_new_password_for_a_client(): void

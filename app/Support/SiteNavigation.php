@@ -26,9 +26,9 @@ class SiteNavigation
     /**
      * @return array{label: string, url: ?string, active: bool}
      */
-    public static function item(string $label, string $route): array
+    public static function item(string $label, string $route, ?string $match = null): array
     {
-        return self::resolve($label, $route);
+        return self::resolve($label, $route, $match);
     }
 
     /**

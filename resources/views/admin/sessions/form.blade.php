@@ -4,7 +4,7 @@
 
 @php $start = $session->starts_at?->timezone('Africa/Addis_Ababa'); @endphp
 
-@section('content')
+@section('page')
     <x-admin.form :action="$session->exists ? route('admin.sessions.update', $session) : route('admin.sessions.store')" :update="$session->exists" :back="route('admin.sessions.index')">
         @unless ($session->exists)
             <x-admin.field name="class_id" label="Class" :value="request('class')" :options="$classes" empty="Choose a class" required wide />

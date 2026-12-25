@@ -4,7 +4,7 @@
     <x-public.container class="grid items-center gap-14 py-14 md:py-20 lg:grid-cols-2 lg:gap-20">
         <div class="max-w-lg">
             <h1 class="t-page">Create an account</h1>
-            <p class="t-lead mt-6">Book classes and see your own schedule in one place.</p>
+            <p class="t-lead mt-6">See your class, your schedule and your payments in one place.</p>
             <form method="POST" action="{{ route('register') }}" class="mt-10 space-y-6">
                 @csrf
                 <x-public.auth-field name="name" label="Full name" autocomplete="name" />

@@ -1,4 +1,4 @@
-/* Public website styles. The student portal keeps using app.css. */
+/* Styles for the whole site: public pages, client page and admin. */
 @import 'tailwindcss' source(none);
 @source '../views/**/*.blade.php';
 
@@ -455,6 +455,16 @@ select.field {
 .pick input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
 .pick input:disabled + span { opacity: 0.5; cursor: not-allowed; }
+
+input[type='file'].field { padding: 0.55rem; }
+.field::file-selector-button { margin-right: 1rem; padding: 0.4rem 0.9rem; border: 0; border-radius: 3px; background: var(--color-ink); color: #fff; font-weight: 600; cursor: pointer; }
+
+/* Client page and admin */
+.notice { padding: 1rem 1.25rem; border-radius: 3px; background: var(--color-ink); color: #fff; font-weight: 600; }
+.notice-error { background: #a30f18; }
+.tag { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 3px; box-shadow: inset 0 0 0 2px currentColor; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+.tally { display: block; padding-bottom: 1rem; border-bottom: 0.7rem solid var(--color-line); transition: border-color 0.35s var(--ease); }
+.tally:hover { border-color: var(--accent); }
 
 /* The trial pass */
 .pass { position: relative; padding: 1.75rem; border-radius: 6px; box-shadow: 0 30px 50px -28px rgb(12 18 48 / 0.6); }

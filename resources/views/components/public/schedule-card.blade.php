@@ -6,7 +6,7 @@
     $seats = $session->availableSeats();
     $taken = $session->capacity - $seats;
     $title = $session->academyClass->title ?? 'Class';
-    // Clients who are logged in book with one press. Everyone else goes to the trial form.
+    // The academy registers clients in classes, so they see their own places instead of a button.
     $client = auth()->user()?->student;
     $booked = $client?->reservations->where('status', 'confirmed')->contains('class_session_id', $session->id);
 @endphp
@@ -28,14 +28,8 @@
     </div>
     <div class="lg:justify-self-end">
         @if ($booked)
-            <a href="{{ route('student.reservations.index') }}" class="link">You are booked</a>
-        @elseif ($seats && $client)
-            <form method="POST" action="{{ route('student.reservations.store') }}">
-                @csrf
-                <input type="hidden" name="class_session_id" value="{{ $session->id }}">
-                <x-public.button type="submit" size="sm" aria-label="Book {{ $title }}, {{ $start->format('l g:i A') }}">Book class</x-public.button>
-            </form>
-        @elseif ($seats)
+            <a href="{{ route('student.dashboard') }}" class="link">You are in this class</a>
+        @elseif ($seats && ! $client)
             <x-public.button size="sm" :href="route('trial.create', ['class_session' => $session->id])" aria-label="Book {{ $title }}, {{ $start->format('l g:i A') }}">Book class</x-public.button>
         @endif
     </div>

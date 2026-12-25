@@ -29,6 +29,6 @@ class RegisterController extends Controller
         Auth::login($clients->create($data));
         $request->session()->regenerate();
 
-        return redirect()->route('student.dashboard')->with('success', 'Your account is ready. Pick a class to fill your schedule.');
+        return redirect()->route('student.dashboard')->with('success', 'Your account is ready.');
     }
 }

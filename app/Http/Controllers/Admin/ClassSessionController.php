@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademyClass;
 use App\Models\ClassSession;
 use App\Models\Instructor;
+use App\Services\RegistrationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class ClassSessionController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, RegistrationService $registrations)
     {
         $data = $request->validate([
             'class_id' => ['required', 'exists:academy_classes,id'],
@@ -46,17 +47,25 @@ class ClassSessionController extends Controller
 
         $class = AcademyClass::findOrFail($data['class_id']);
         $first = $this->start($data);
+        $capacity = $data['capacity'] ?? $class->default_capacity;
 
-        $added = DB::transaction(function () use ($data, $class, $first) {
+        if ($capacity < $registered = $class->students()->count()) {
+            throw ValidationException::withMessages(['capacity' => "{$registered} clients are registered in this class, so there must be at least {$registered} places."]);
+        }
+
+        $added = DB::transaction(function () use ($data, $class, $first, $capacity, $registrations) {
             $added = 0;
             for ($week = 0; $week < $data['weeks']; $week++) {
                 $start = $first->addWeeks($week);
                 $session = ClassSession::firstOrCreate(['class_id' => $class->id, 'starts_at' => $start, 'status' => 'scheduled'], [
                     'instructor_id' => $data['instructor_id'] ?? $class->instructor_id,
                     'ends_at' => $start->addMinutes($class->duration_minutes),
-                    'capacity' => $data['capacity'] ?? $class->default_capacity,
+                    'capacity' => $capacity,
                 ]);
-                $added += (int) $session->wasRecentlyCreated;
+                if ($session->wasRecentlyCreated) {
+                    $registrations->fill($session);
+                    $added++;
+                }
             }
 
             return $added;
@@ -107,7 +116,7 @@ class ClassSessionController extends Controller
     {
         $session->update(['status' => 'cancelled']);
 
-        return redirect()->route('admin.sessions.index')->with('success', 'The class is cancelled. Clients who booked see this in their schedule.');
+        return redirect()->route('admin.sessions.index')->with('success', 'The class is cancelled. Clients in it see this in their schedule.');
     }
 
     private function rules(): array

@@ -57,12 +57,6 @@ Route::middleware(['auth', 'role:student'])
     ->name('student.')
     ->group(function () {
         Route::get('/dashboard', [Student\DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/reservations', [Student\ReservationController::class, 'index'])->name('reservations.index');
-        Route::post('/reservations', [Student\ReservationController::class, 'store'])->name('reservations.store');
-        Route::patch('/reservations/{reservation}/cancel', [Student\ReservationController::class, 'cancel'])
-            ->whereNumber('reservation')
-            ->name('reservations.cancel');
-        Route::get('/profile', [Student\ProfileController::class, 'edit'])->name('profile.edit');
     });
 
 Route::middleware(['auth', 'role:admin'])
@@ -71,11 +65,13 @@ Route::middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
-        // Nothing is deleted here: items are hidden and sessions are cancelled, so bookings stay intact
+        // Nothing is deleted here: items are hidden and sessions are cancelled, so bookings stay intact.
+        // Only a mistyped payment can be removed.
         Route::resource('programs', Admin\ProgramController::class)->except(['show', 'destroy']);
         Route::resource('instructors', Admin\InstructorController::class)->except(['show', 'destroy']);
         Route::resource('classes', Admin\AcademyClassController::class)->except(['show', 'destroy']);
         Route::resource('sessions', Admin\ClassSessionController::class)->except(['show', 'destroy']);
         Route::patch('/sessions/{session}/cancel', [Admin\ClassSessionController::class, 'cancel'])->name('sessions.cancel');
         Route::resource('students', Admin\StudentController::class)->except(['show', 'destroy']);
+        Route::resource('students.payments', Admin\PaymentController::class)->only(['store', 'destroy'])->scoped();
     });

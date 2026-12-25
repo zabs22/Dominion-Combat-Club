@@ -4,7 +4,7 @@
     "name": "module.esm"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CGjdiWB6.css",
+    "file": "assets/app-CulyYL1U.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,7 +13,7 @@
     ]
   },
   "resources/css/site.css": {
-    "file": "assets/site-ChrVaDpU.css",
+    "file": "assets/site-CnF88Ft7.css",
     "src": "resources/css/site.css",
     "isEntry": true,
     "name": "site",

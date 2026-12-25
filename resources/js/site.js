@@ -1,4 +1,4 @@
-/* Public website. The student portal keeps using app.js. */
+/* Scripts for the whole site: public pages, client page and admin. */
 import Alpine from 'alpinejs';
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -2,7 +2,7 @@
 
 @section('page-title', $instructor->exists ? 'Edit coach' : 'Add coach')
 
-@section('content')
+@section('page')
     <x-admin.form :action="$instructor->exists ? route('admin.instructors.update', $instructor) : route('admin.instructors.store')" :update="$instructor->exists" :back="route('admin.instructors.index')">
         <x-admin.field name="name" label="Full name" :value="$instructor->user?->name" required wide />
         <x-admin.field name="belt_rank" label="Rank" :value="$instructor->belt_rank" required placeholder="Black belt" hint="The belt colour in this text sets the colour on the coach card." />

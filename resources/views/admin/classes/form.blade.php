@@ -2,7 +2,7 @@
 
 @section('page-title', $class->exists ? 'Edit class' : 'Add class')
 
-@section('content')
+@section('page')
     <x-admin.form :action="$class->exists ? route('admin.classes.update', $class) : route('admin.classes.store')" :update="$class->exists" :back="route('admin.classes.index')">
         <x-admin.field name="title" label="Name" :value="$class->title" required wide placeholder="Morning fundamentals" />
         <x-admin.field name="program_id" label="Program" :value="$class->program_id" :options="$programs" empty="Choose a program" required />

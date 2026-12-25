@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class AcademyClass extends Model
 {
@@ -21,5 +22,11 @@ class AcademyClass extends Model
     public function instructor(): BelongsTo
     {
         return $this->belongsTo(Instructor::class);
+    }
+
+    /** Clients registered in this class. */
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'class_registrations', 'class_id', 'student_id')->withTimestamps();
     }
 }

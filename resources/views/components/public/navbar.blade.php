@@ -2,8 +2,8 @@
     // Pages that do not exist yet (for example About) are left out until their route is added.
     $items = array_filter(\App\Support\SiteNavigation::primary(), fn ($item) => $item['url']);
     $items[] = match (auth()->user()?->role) {
-        'admin' => \App\Support\SiteNavigation::item('Admin', 'admin.dashboard'),
-        'student' => \App\Support\SiteNavigation::item('My schedule', 'student.dashboard'),
+        'admin' => \App\Support\SiteNavigation::item('Admin', 'admin.dashboard', 'admin.*'),
+        'student' => \App\Support\SiteNavigation::item('My classes', 'student.dashboard'),
         default => \App\Support\SiteNavigation::item('Log in', 'login'),
     };
 @endphp
@@ -24,7 +24,11 @@
             @unless (request()->routeIs('home'))
                 <div class="hidden min-[1440px]:block"><x-public.rank-picker name="rank-header" /></div>
             @endunless
-            <x-public.button size="sm" :href="route('trial.create')">Book a free trial</x-public.button>
+            @auth
+                <x-public.log-out size="sm" />
+            @else
+                <x-public.button size="sm" :href="route('trial.create')">Book a free trial</x-public.button>
+            @endauth
         </div>
 
         <button type="button" class="min-h-11 px-2 font-semibold lg:hidden" aria-controls="menu"
@@ -41,7 +45,11 @@
             </nav>
             <div class="space-y-8">
                 <x-public.rank-picker name="rank-menu" />
-                <x-public.button size="lg" :href="route('trial.create')">Book a free trial</x-public.button>
+                @auth
+                    <x-public.log-out size="lg" />
+                @else
+                    <x-public.button size="lg" :href="route('trial.create')">Book a free trial</x-public.button>
+                @endauth
             </div>
         </x-public.container>
     </div>
