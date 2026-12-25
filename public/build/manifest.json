@@ -1,0 +1,51 @@
+{
+  "_module.esm-Ca-x0QIu.js": {
+    "file": "assets/module.esm-Ca-x0QIu.js",
+    "name": "module.esm"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-BNT7IG4i.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/css/site.css": {
+    "file": "assets/site-BrWoam7D.css",
+    "src": "resources/css/site.css",
+    "isEntry": true,
+    "name": "site",
+    "names": [
+      "site.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-NNV64m1_.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_module.esm-Ca-x0QIu.js"
+    ]
+  },
+  "resources/js/belt.js": {
+    "file": "assets/belt-CO8iuli8.js",
+    "name": "belt",
+    "src": "resources/js/belt.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/site.js": {
+    "file": "assets/site-D1Q21d4N.js",
+    "name": "site",
+    "src": "resources/js/site.js",
+    "isEntry": true,
+    "imports": [
+      "_module.esm-Ca-x0QIu.js"
+    ],
+    "dynamicImports": [
+      "resources/js/belt.js"
+    ]
+  }
+}
